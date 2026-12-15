@@ -1,0 +1,87 @@
+{% extends "instructor_base.html" %}
+{% block title %}Manage Quiz - {{ course.title }}{% endblock %}
+
+{% macro question_fields(q) %}
+    <div class="mb-3">
+        <label class="form-label">Question</label>
+        <textarea name="question_text" class="form-control" rows="2" required>{{ q.text if q else '' }}</textarea>
+    </div>
+    <div class="row g-2 mb-3">
+        {% for key, letter in (('a','A'),('b','B'),('c','C'),('d','D')) %}
+        <div class="col-md-6">
+            <div class="input-group">
+                <span class="input-group-text">{{ letter }}</span>
+                <input type="text" name="option_{{ key }}" class="form-control" placeholder="Option {{ letter }}" value="{{ q.options[loop.index0] if q else '' }}" required>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+    <div class="row g-2">
+        <div class="col-md-4">
+            <label class="form-label">Correct answer</label>
+            <select name="correct_answer" class="form-select" required>
+                <option value="">Choose...</option>
+                {% for letter in ('A','B','C','D') %}
+                <option value="{{ letter }}" {% if q and q.correct == letter %}selected{% endif %}>{{ letter }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-md-4">
+            <label class="form-label">Marks</label>
+            <input type="number" name="points" class="form-control" min="1" max="100" value="{{ q.points if q else 1 }}" required>
+        </div>
+    </div>
+{% endmacro %}
+
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+    <h2 class="mb-0">Quiz: {{ course.title }}</h2>
+    <div>
+        <a href="{{ url_for('instructor_quizzes') }}" class="btn btn-outline-secondary btn-sm">&larr; All Quizzes</a>
+        <a href="{{ url_for('instructor_quiz_results', course_id=course.id) }}" class="btn btn-success btn-sm">View Results</a>
+    </div>
+</div>
+<p class="text-muted">{{ questions|length }} question{{ 's' if questions|length != 1 }} &middot; {{ total_marks }} total marks. Students see this quiz as the course's final assessment.</p>
+
+<div class="box">
+    <h5>Add a question</h5>
+    <form method="post" action="{{ url_for('instructor_quiz_add', course_id=course.id) }}">
+        {{ question_fields(none) }}
+        <button type="submit" class="btn btn-primary mt-3">Add Question</button>
+    </form>
+</div>
+
+<h5 class="mt-4">Questions</h5>
+{% if not questions %}
+    <div class="box text-center text-muted">No questions yet. Add your first question above.</div>
+{% endif %}
+{% for q in questions %}
+<div class="box">
+    <div class="d-flex justify-content-between align-items-start">
+        <div>
+            <b>Q{{ loop.index }}.</b> {{ q.text }}
+            <ul class="list-unstyled mb-1 mt-2">
+                {% for opt in q.options %}
+                <li class="{{ 'text-success fw-bold' if q.correct == 'ABCD'[loop.index0] }}">{{ 'ABCD'[loop.index0] }}. {{ opt }}{% if q.correct == 'ABCD'[loop.index0] %} &#10003;{% endif %}</li>
+                {% endfor %}
+            </ul>
+            <span class="badge bg-secondary">{{ q.points }} mark{{ 's' if q.points != 1 }}</span>
+        </div>
+        <div class="text-nowrap ms-3">
+            <button class="btn btn-outline-primary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#edit{{ q.id }}">Edit</button>
+            <form method="post" action="{{ url_for('instructor_quiz_delete', course_id=course.id, quiz_id=q.id) }}" class="d-inline"
+                  onsubmit="return confirm('Delete this question?');">
+                <button class="btn btn-outline-danger btn-sm" type="submit">Delete</button>
+            </form>
+        </div>
+    </div>
+    <div class="collapse mt-3" id="edit{{ q.id }}">
+        <hr>
+        <form method="post" action="{{ url_for('instructor_quiz_update', course_id=course.id, quiz_id=q.id) }}">
+            {{ question_fields(q) }}
+            <button type="submit" class="btn btn-primary mt-3">Save Changes</button>
+        </form>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}

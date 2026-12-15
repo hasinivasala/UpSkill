@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sent Messages</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <style>
+        body { background-color: #f4f4f4; font-family: Arial, sans-serif; }
+        .sidebar { width: 200px; position: fixed; top: 0; left: 0; height: 100%; background: #2c3e50; padding-top: 20px; }
+        .sidebar a { padding: 10px; text-align: center; display: block; color: white; text-decoration: none; }
+        .sidebar a:hover, .sidebar a.current { background-color: #1abc9c; }
+        .content { margin-left: 220px; padding: 20px; }
+        .box { background: white; padding: 20px; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); margin-bottom: 20px; }
+        .stat { text-align: center; padding: 15px; background: white; border-radius: 10px; box-shadow: 0 0 10px rgba(0,0,0,0.1); }
+        .progress { height: 18px; min-width: 90px; }
+    </style>
+</head>
+<body>
+    <div class="sidebar">
+        <h4 class="text-center text-white">Instructor Panel</h4>
+        <a href="{{ url_for('instructor_dashboard') }}">Dashboard</a>
+        <a href="{{ url_for('instructor_courses') }}">My Courses</a>
+        <a href="{{ url_for('instructor_quizzes') }}">Quizzes</a>
+        <a href="{{ url_for('instructor_students') }}">Student Tracking</a>
+        <a href="{{ url_for('instructor_messages') }}" class="current">Sent Messages</a>
+        <a href="{{ url_for('instructor_logout') }}">Logout</a>
+    </div>
+    <div class="content">
+        {% with messages = get_flashed_messages(with_categories=true) %}
+          {% for category, message in messages %}
+            <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }}">{{ message }}</div>
+          {% endfor %}
+        {% endwith %}
+        <h2>Sent Messages</h2>
+        <div class="box">
+            <table class="table table-bordered">
+                <thead class="table-dark"><tr><th>To</th><th>Message</th><th>Sent</th><th>Seen</th></tr></thead>
+                <tbody>
+                {% for m in sent %}
+                    <tr>
+                        <td>{{ m['name'] }}<br><small class="text-muted">{{ m['email'] }}</small></td>
+                        <td>{{ m['body'] }}</td>
+                        <td>{{ m['created_at'] }}</td>
+                        <td>{% if m['is_read'] %}<span class="badge bg-success">Read</span>{% else %}<span class="badge bg-secondary">Not read</span>{% endif %}</td>
+                    </tr>
+                {% else %}
+                    <tr><td colspan="4" class="text-center text-muted">You have not sent any messages yet.</td></tr>
+                {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</body>
+</html>

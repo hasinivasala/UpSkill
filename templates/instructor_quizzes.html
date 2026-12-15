@@ -1,0 +1,36 @@
+{% extends "instructor_base.html" %}
+{% block title %}Quizzes{% endblock %}
+{% block content %}
+<h2>Quizzes</h2>
+<p class="text-muted">Create a quiz for each of your courses and see how your students scored. A student passes with <b>{{ pass_percentage }}%</b> or more.</p>
+
+{% if not courses %}
+    <div class="box text-center text-muted">No courses are assigned to you yet.</div>
+{% endif %}
+
+{% for c in courses %}
+<div class="box">
+    <div class="d-flex flex-wrap justify-content-between align-items-center mb-3">
+        <div>
+            <h4 class="mb-0">{{ c.title }}</h4>
+            <small class="text-muted">
+                {% if c.question_count %}{{ c.question_count }} question{{ 's' if c.question_count != 1 }} &middot; {{ c.total_marks }} total marks
+                {% else %}No quiz created yet{% endif %}
+            </small>
+        </div>
+        <div class="mt-2 mt-md-0">
+            <a href="{{ url_for('instructor_quiz', course_id=c.id) }}" class="btn btn-outline-primary btn-sm">
+                {{ 'Edit Quiz' if c.question_count else 'Create Quiz' }}
+            </a>
+            <a href="{{ url_for('instructor_quiz_results', course_id=c.id) }}" class="btn btn-success btn-sm {{ '' if c.question_count else 'disabled' }}">View Results</a>
+        </div>
+    </div>
+    <div class="row g-3 text-center">
+        <div class="col-6 col-md-3"><div class="stat"><h6>Students</h6><h4>{{ c.summary.enrolled }}</h4></div></div>
+        <div class="col-6 col-md-3"><div class="stat"><h6>Attempted</h6><h4>{{ c.summary.attempted }}</h4></div></div>
+        <div class="col-6 col-md-3"><div class="stat"><h6>Average Score</h6><h4>{{ c.summary.average }}%</h4></div></div>
+        <div class="col-6 col-md-3"><div class="stat"><h6>Pass Rate</h6><h4 class="{{ 'text-success' if c.summary.attempted and c.summary.pass_rate >= pass_percentage else 'text-danger' if c.summary.attempted }}">{{ c.summary.pass_rate }}%</h4></div></div>
+    </div>
+</div>
+{% endfor %}
+{% endblock %}
