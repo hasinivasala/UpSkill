@@ -1,0 +1,100 @@
+{% extends "instructor_base.html" %}
+{% block title %}Quiz Results - {{ course.title }}{% endblock %}
+{% block content %}
+<div class="d-flex flex-wrap justify-content-between align-items-center mb-2">
+    <h2 class="mb-0">Quiz Results: {{ course.title }}</h2>
+    <div>
+        <a href="{{ url_for('instructor_quizzes') }}" class="btn btn-outline-secondary btn-sm">&larr; All Quizzes</a>
+        <a href="{{ url_for('instructor_quiz', course_id=course.id) }}" class="btn btn-outline-primary btn-sm">Edit Quiz</a>
+        <a href="{{ url_for('instructor_quiz_results_export', course_id=course.id) }}" class="btn btn-success btn-sm">Download Excel</a>
+    </div>
+</div>
+<p class="text-muted">
+    Quiz has {{ results.question_count }} question{{ 's' if results.question_count != 1 }} ({{ results.total_marks }} total marks).
+    Each student's <b>best attempt</b> is used. Pass mark: <b>{{ pass_percentage }}%</b>.
+</p>
+
+{% if not results.question_count %}
+    <div class="alert alert-warning">This course has no quiz questions yet. <a href="{{ url_for('instructor_quiz', course_id=course.id) }}">Create the quiz</a> first.</div>
+{% endif %}
+
+<div class="row g-3 mb-3">
+    <div class="col-6 col-md-2"><div class="stat"><h6>Students</h6><h3>{{ summary.enrolled }}</h3></div></div>
+    <div class="col-6 col-md-2"><div class="stat"><h6>Attempted</h6><h3>{{ summary.attempted }}</h3></div></div>
+    <div class="col-6 col-md-2"><div class="stat"><h6>Average</h6><h3>{{ summary.average }}%</h3></div></div>
+    <div class="col-6 col-md-2"><div class="stat"><h6>Highest</h6><h3 class="text-success">{{ summary.highest }}%</h3></div></div>
+    <div class="col-6 col-md-2"><div class="stat"><h6>Lowest</h6><h3 class="text-danger">{{ summary.lowest }}%</h3></div></div>
+    <div class="col-6 col-md-2"><div class="stat"><h6>Pass Rate</h6><h3>{{ summary.pass_rate }}%</h3><small class="text-muted">{{ summary.passed }} passed / {{ summary.failed }} failed</small></div></div>
+</div>
+
+{% if summary.attempted %}
+<div class="box">
+    <h5>Score distribution</h5>
+    {% for b in summary.distribution %}
+    <div class="d-flex align-items-center mb-1">
+        <div style="width:90px">{{ b.label }}</div>
+        <div class="progress flex-grow-1" style="height:22px">
+            <div class="progress-bar" style="width: {{ (b.count / summary.attempted * 100) if summary.attempted else 0 }}%"></div>
+        </div>
+        <div style="width:110px" class="ps-2">{{ b.count }} student{{ 's' if b.count != 1 }}</div>
+    </div>
+    {% endfor %}
+</div>
+{% endif %}
+
+<div class="box">
+    <h5>Student marks</h5>
+    <div class="table-responsive">
+    <table class="table table-bordered align-middle mb-0">
+        <thead class="table-dark">
+            <tr>
+                <th>#</th><th>Student</th><th>Email</th><th>Attempts</th>
+                <th>Marks (best)</th><th style="min-width:160px">Percentage</th><th>Result</th><th>Last attempt</th><th></th>
+            </tr>
+        </thead>
+        <tbody>
+        {% for r in results.rows %}
+            <tr>
+                <td>{{ loop.index }}</td>
+                <td>{{ r.name }}</td>
+                <td>{{ r.email }}</td>
+                <td>{{ r.attempt_count }}</td>
+                {% if r.best %}
+                <td><b>{{ r.best.score }}</b> / {{ r.best.total }}</td>
+                <td>
+                    <div class="progress">
+                        <div class="progress-bar {{ 'bg-success' if r.best.percentage >= pass_percentage else 'bg-danger' }}"
+                             style="width: {{ r.best.percentage }}%">{{ r.best.percentage }}%</div>
+                    </div>
+                </td>
+                <td><span class="badge {{ 'bg-success' if r.best.status == 'Passed' else 'bg-danger' }}">{{ r.best.status }}</span></td>
+                <td>{{ r.last_attempt }}</td>
+                <td><button class="btn btn-outline-secondary btn-sm" type="button" data-bs-toggle="collapse" data-bs-target="#h{{ r.id }}">History</button></td>
+                {% else %}
+                <td colspan="4" class="text-muted">Not attempted yet</td>
+                <td></td>
+                {% endif %}
+            </tr>
+            {% if r.best %}
+            <tr class="collapse" id="h{{ r.id }}">
+                <td></td>
+                <td colspan="8">
+                    <table class="table table-sm mb-0">
+                        <thead><tr><th>Date</th><th>Marks</th><th>Percentage</th><th>Result</th></tr></thead>
+                        <tbody>
+                        {% for a in r.history %}
+                            <tr><td>{{ a.date }}</td><td>{{ a.score }} / {{ a.total }}</td><td>{{ a.percentage }}%</td><td>{{ a.status }}</td></tr>
+                        {% endfor %}
+                        </tbody>
+                    </table>
+                </td>
+            </tr>
+            {% endif %}
+        {% else %}
+            <tr><td colspan="9" class="text-center text-muted">No students are enrolled in this course yet.</td></tr>
+        {% endfor %}
+        </tbody>
+    </table>
+    </div>
+</div>
+{% endblock %}
