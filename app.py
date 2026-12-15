@@ -45,9 +45,9 @@ DATABASE = 'upskill_vision.db'
 app.config['MAIL_SERVER'] = 'smtp.gmail.com'
 app.config['MAIL_PORT'] = 587
 app.config['MAIL_USE_TLS'] = True
-app.config['MAIL_USERNAME'] = 'kingkohli101218@gmail.com'  # Change this
-app.config['MAIL_PASSWORD'] = ''  # Use an App Password
-app.config['MAIL_DEFAULT_SENDER'] = 'kingkohli101218@gmail.com'  # Change this
+app.config['MAIL_USERNAME'] = os.environ.get('MAIL_USERNAME')
+app.config['MAIL_PASSWORD'] = os.environ.get('MAIL_PASSWORD')
+app.config['MAIL_DEFAULT_SENDER'] = os.environ.get('MAIL_USERNAME')
 
 mail = Mail(app)
 serializer = URLSafeTimedSerializer(app.secret_key)
